@@ -1,0 +1,77 @@
+#+TITLE: BRS-DR: Bayesian Regression Synthesis for Doubly Robust Estimation
+
+* Description
+This package implements Bayesian Regression Synthesis (BRS) for doubly robust estimation of average treatment effects.
+
+Babasaki et al. (2024). Ensemble Doubly Robust Bayesian Inference via Regression Synthesis ([[https://arxiv.org/abs/2409.06288][arXiv]]).
+
+Functions are implemented in ~R/BRS-Gauss.R~ and ~R/BRS-bin.R~ for continuous and binary responses, respectively.
+
+* Setup
+
+#+BEGIN_SRC sh
+nix develop
+#+END_SRC
+
+Or, if you use direnv:
+
+#+BEGIN_SRC sh
+direnv allow
+#+END_SRC
+
+This will provide an R environment with all required dependencies.
+
+* Usage
+** Synthesis of binary variables (Propensity Scores)
+
+#+BEGIN_SRC R
+# Prepare candidate model predictions (on logit scale) and variances
+# mF: n × J matrix of predictions
+# vF: n × J matrix of prediction variances
+# X: n × p matrix of covariates
+
+res_ps <- BRS_bin(Y = Z, X = X, mF = mF, vF = vF, mc = 2000, burn = 500, m = 10)
+ps_estimate <- apply(res_ps$prob, 2, mean)
+#+END_SRC
+
+** Synthesis of continuous variables (Outcomes)
+#+BEGIN_SRC R
+res_outcome <- BRS_Gauss(
+  Y = Y, X = X, mF = mF, vF = vF, mc = 2000, burn = 500, m = 10,
+  prediction = TRUE, X_test = X_test, mF_test = mF_test, vF_test = vF_test)
+
+fitted_values <- apply(res_outcome$reg, 2, mean)
+predictions <- apply(res_outcome$pred, 2, mean)
+#+END_SRC
+
+** Doubly Robust ATE Estimation
+See ~demo.R~ for a complete working example combining propensity score and outcome syntheses into a doubly robust estimator with posterior sampling.
+
+#+begin_src sh
+Rscript demo.R
+#+end_src
+
+* Files
+
+- ~R/BRS-Gauss.R~: BRS for continuous outcomes
+- ~R/BRS-bin.R~: BRS for binary outcomes (propensity scores)
+- ~R/base-models.R~: Helper functions for fitting candidate models
+- ~R/data-generation.R~: Simulation data generation functions
+- ~demo.R~: Complete working example
+  
+* License
+This project is licensed under the MIT License - see the [[file:LICENSE]] file for details.
+
+* Citation
+
+#+begin_src tex
+@misc{babasaki2024ensembledoublyrobustbayesian,
+      title={Ensemble Doubly Robust Bayesian Inference via Regression Synthesis}, 
+      author={Kaoru Babasaki and Shonosuke Sugasawa and Kosaku Takanashi and Kenichiro McAlinn},
+      year={2024},
+      eprint={2409.06288},
+      archivePrefix={arXiv},
+      primaryClass={stat.ME},
+      url={https://arxiv.org/abs/2409.06288}, 
+}
+#+end_src
